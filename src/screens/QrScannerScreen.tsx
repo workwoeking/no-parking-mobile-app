@@ -1,7 +1,8 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
+  PermissionsAndroid,
   Platform,
   StyleSheet,
   Text,
@@ -16,74 +17,66 @@ import {
   useNavigation,
 } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import {
-  Camera,
-  CameraDevice,
-  isScannedCode,
-  useCameraDevice,
-  useCameraPermission,
-  useObjectOutput,
-} from 'react-native-vision-camera';
+import { Camera, CameraType } from 'react-native-camera-kit';
 import { getVehicleByQrCodeId, logQrScan } from '../services/vehicleService';
 import { colors, radius, spacing } from '../theme/theme';
 import { AppIcon } from '../components/AppIcon';
 import { showAppDialog } from '../components/AppDialog';
 import { RootStackParamList } from '../navigation/types';
 
-function IosQrCamera({
-  device,
-  isActive,
-  torchOn,
-  onScan,
-}: {
-  device: CameraDevice;
-  isActive: boolean;
-  torchOn: boolean;
-  onScan: (value: string) => void;
-}) {
-  const objectOutput = useObjectOutput({
-    types: ['qr'],
-    onObjectsScanned: objects => {
-      for (const obj of objects) {
-        if (isScannedCode(obj) && obj.value) {
-          onScan(obj.value);
-          break;
-        }
-      }
-    },
-  });
-
-  return (
-    <Camera
-      style={StyleSheet.absoluteFill}
-      device={device}
-      isActive={isActive}
-      outputs={[objectOutput]}
-      torchMode={torchOn ? 'on' : 'off'}
-    />
-  );
-}
-
 export default function QrScannerScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const isFocused = useIsFocused();
-  const { hasPermission, requestPermission } = useCameraPermission();
-  const device = useCameraDevice('back');
 
+  const [hasPermission, setHasPermission] = useState(Platform.OS === 'ios');
   const [torchOn, setTorchOn] = useState(false);
   const [lookingUp, setLookingUp] = useState(false);
   const [manualQrId, setManualQrId] = useState('');
   const [showManual, setShowManual] = useState(false);
   const scanLockRef = useRef(false);
 
+  const checkAndRequestCameraPermission = useCallback(async () => {
+    if (Platform.OS !== 'android') {
+      setHasPermission(true);
+      return;
+    }
+    try {
+      const alreadyGranted = await PermissionsAndroid.check(
+        PermissionsAndroid.PERMISSIONS.CAMERA,
+      );
+      if (alreadyGranted) {
+        setHasPermission(true);
+        return;
+      }
+      const result = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.CAMERA,
+        {
+          title: 'Camera Permission',
+          message:
+            'Smart Parking needs camera access to scan vehicle QR codes.',
+          buttonPositive: 'Allow',
+          buttonNegative: 'Cancel',
+        },
+      );
+      setHasPermission(result === PermissionsAndroid.RESULTS.GRANTED);
+    } catch {
+      setHasPermission(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    checkAndRequestCameraPermission();
+  }, [checkAndRequestCameraPermission]);
+
   useFocusEffect(
     useCallback(() => {
       scanLockRef.current = false;
       setLookingUp(false);
+      checkAndRequestCameraPermission();
       return () => {
         setTorchOn(false);
       };
-    }, []),
+    }, [checkAndRequestCameraPermission]),
   );
 
   const processQrValue = useCallback(
@@ -118,7 +111,6 @@ export default function QrScannerScreen() {
           return;
         }
 
-        // Log scan in database (non-blocking if audit fails)
         await logQrScan(vehicle);
         setManualQrId('');
         setShowManual(false);
@@ -155,70 +147,67 @@ export default function QrScannerScreen() {
   );
 
   const handleRequestPermission = async () => {
-    const granted = await requestPermission();
-    if (!granted) {
-      showAppDialog({
-        title: 'Camera Permission Required',
-        message:
-          'Please enable camera access in your device settings to scan QR codes.',
-        variant: 'warning',
-        icon: 'scan',
-        buttons: [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Open Settings', onPress: () => Linking.openSettings() },
-        ],
-      });
+    if (Platform.OS === 'android') {
+      const result = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.CAMERA,
+      );
+      if (result === PermissionsAndroid.RESULTS.GRANTED) {
+        setHasPermission(true);
+        return;
+      }
     }
+    showAppDialog({
+      title: 'Camera Permission Required',
+      message:
+        'Please enable camera access in your device settings to scan QR codes.',
+      variant: 'warning',
+      icon: 'scan',
+      buttons: [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Open Settings', onPress: () => Linking.openSettings() },
+      ],
+    });
   };
 
-  const cameraActive = isFocused && !showManual;
-  const canUseTorch = Boolean(device?.hasTorch);
+  const cameraActive = isFocused && hasPermission && !showManual;
 
   return (
     <View style={styles.root}>
-      {hasPermission && device ? (
-        Platform.OS === 'ios' ? (
-          <IosQrCamera
-            device={device}
-            isActive={cameraActive}
-            torchOn={canUseTorch && torchOn}
-            onScan={val => {
-              if (!scanLockRef.current && !lookingUp) {
-                processQrValue(val);
+      {cameraActive ? (
+        <Suspense fallback={<View style={styles.root} />}>
+          <Camera
+            style={StyleSheet.absoluteFill}
+            cameraType={CameraType.Back}
+            scanBarcode={true}
+            showFrame={false}
+            allowedBarcodeTypes={['qr']}
+            scanThrottleDelay={1500}
+            torchMode={torchOn ? 'on' : 'off'}
+            onReadCode={event => {
+              const scannedValue = event?.nativeEvent?.codeStringValue;
+              if (scannedValue && !scanLockRef.current && !lookingUp) {
+                processQrValue(scannedValue);
               }
             }}
           />
-        ) : (
-          <Camera
-            style={StyleSheet.absoluteFill}
-            device={device}
-            isActive={cameraActive}
-            {...(canUseTorch ? { torchMode: torchOn ? 'on' : 'off' } : {})}
-          />
-        )
-      ) : (
+        </Suspense>
+      ) : !hasPermission ? (
         <View style={styles.permissionFallback}>
           <View style={styles.permissionCard}>
             <AppIcon name="scan" size={40} color={colors.primary} />
-            <Text style={styles.permissionTitle}>
-              {!hasPermission ? 'Camera Access Needed' : 'No Camera Detected'}
-            </Text>
+            <Text style={styles.permissionTitle}>Camera Access Needed</Text>
             <Text style={styles.permissionSub}>
-              {!hasPermission
-                ? 'Allow camera access to scan registered vehicle QR codes instantly.'
-                : 'No back camera is available on this device/emulator. You can still look up vehicles using Manual QR ID below.'}
+              Allow camera access to scan registered vehicle QR codes instantly.
             </Text>
-            {!hasPermission && (
-              <TouchableOpacity
-                style={styles.permissionBtn}
-                onPress={handleRequestPermission}
-              >
-                <Text style={styles.permissionBtnText}>Grant Camera Access</Text>
-              </TouchableOpacity>
-            )}
+            <TouchableOpacity
+              style={styles.permissionBtn}
+              onPress={handleRequestPermission}
+            >
+              <Text style={styles.permissionBtnText}>Grant Camera Access</Text>
+            </TouchableOpacity>
           </View>
         </View>
-      )}
+      ) : null}
 
       {/* Overlay UI */}
       <SafeAreaView style={styles.overlay} pointerEvents="box-none">
@@ -229,7 +218,7 @@ export default function QrScannerScreen() {
               Point camera at a vehicle's parking QR pass
             </Text>
           </View>
-          {hasPermission && device && canUseTorch && (
+          {cameraActive && (
             <TouchableOpacity
               style={[styles.torchBtn, torchOn && styles.torchBtnActive]}
               onPress={() => setTorchOn(prev => !prev)}
@@ -244,7 +233,7 @@ export default function QrScannerScreen() {
         </View>
 
         {/* Viewfinder Frame */}
-        {hasPermission && device && !showManual && (
+        {cameraActive && (
           <View style={styles.viewfinderWrap} pointerEvents="none">
             <View style={styles.viewfinder}>
               <View style={[styles.corner, styles.topLeft]} />

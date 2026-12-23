@@ -21,7 +21,7 @@ buildscript {
 apply plugin: "com.facebook.react.rootproject"
 
 subprojects { project ->
-    if (project.name == "react-native-print") {
+    if (project.name in ["react-native-print", "react-native-camera-kit"]) {
         project.afterEvaluate {
             if (project.hasProperty("android")) {
                 project.android {

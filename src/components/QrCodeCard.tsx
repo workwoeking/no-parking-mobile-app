@@ -159,7 +159,7 @@ export function QrCodeCard({ vehicle, onRegenerate }: QrCodeCardProps) {
           size={210}
           color="#0F172A"
           backgroundColor="#FFFFFF"
-          quietZone={12}
+          quietZone={18}
           getRef={c => {
             qrRef.current = c;
           }}
