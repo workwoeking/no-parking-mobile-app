@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- QR Corner Accents -->
+    <path
+        android:pathData="M28,37 L28,30 C28,28.9 28.9,28 30,28 L37,28"
+        android:strokeWidth="3.2"
+        android:strokeColor="#BFD7FF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M71,28 L78,28 C79.1,28 80,28.9 80,30 L80,37"
+        android:strokeWidth="3.2"
+        android:strokeColor="#BFD7FF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M80,71 L80,78 C80,79.1 79.1,80 78,80 L71,80"
+        android:strokeWidth="3.2"
+        android:strokeColor="#BFD7FF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M37,80 L30,80 C28.9,80 28,79.1 28,78 L28,71"
+        android:strokeWidth="3.2"
+        android:strokeColor="#BFD7FF"
+        android:strokeLineCap="round" />
+    <!-- Bold Parking P -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,74 L42,35 L57,35 C65.2,35 70.6,39.9 70.6,47.3 C70.6,54.7 65.2,59.6 57,59.6 L50.4,59.6 L50.4,74 Z M50.4,52.5 L56.4,52.5 C60.3,52.5 62.6,50.5 62.6,47.3 C62.6,44.1 60.3,42.1 56.4,42.1 L50.4,42.1 Z" />
+</vector>
