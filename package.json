@@ -3,11 +3,17 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "android": "react-native run-android",
+    "start": "react-native start",
+    "start:clean": "react-native start --reset-cache",
+    "android": "react-native run-android --active-arch-only",
+    "android:clean": "cd android && gradlew.bat --stop && gradlew.bat clean",
+    "apk:mobile": "cd android && gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a",
+    "apk:mobile:clean": "cd android && gradlew.bat --stop && gradlew.bat clean assembleRelease -PreactNativeArchitectures=arm64-v8a",
+    "apk:debug": "cd android && gradlew.bat assembleDebug -PreactNativeArchitectures=arm64-v8a,x86_64",
     "ios": "react-native run-ios",
     "ios:clear-prebuild-caches": "rm -rf $HOME/Library/Caches/ReactNative",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "start": "react-native start",
     "test": "jest"
   },
   "dependencies": {
