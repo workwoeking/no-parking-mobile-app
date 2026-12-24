@@ -16,7 +16,7 @@ import {
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { deleteVehicle, getVehicleById } from '../services/vehicleService';
 import { Vehicle } from '../types/vehicle';
-import { callPhoneNumber } from '../utils/phoneUtils';
+import { callPhoneNumber, openWhatsAppAlert } from '../utils/phoneUtils';
 import { colors, radius, spacing } from '../theme/theme';
 import { AppIcon } from '../components/AppIcon';
 import { showAppDialog } from '../components/AppDialog';
@@ -128,13 +128,6 @@ export default function VehicleDetailsScreen() {
     return null;
   }
 
-  const formatOwnerNumber = (n: number) => {
-    if (n === 1) return '1st Owner';
-    if (n === 2) return '2nd Owner';
-    if (n === 3) return '3rd Owner';
-    return `${n}th Owner`;
-  };
-
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {fromScan && (
@@ -161,11 +154,6 @@ export default function VehicleDetailsScreen() {
           <View style={styles.tag}>
             <Text style={styles.tagText}>{vehicle.vehicle_color}</Text>
           </View>
-          <View style={styles.tag}>
-            <Text style={styles.tagText}>
-              {formatOwnerNumber(vehicle.total_owners)}
-            </Text>
-          </View>
         </View>
       </View>
 
@@ -190,7 +178,22 @@ export default function VehicleDetailsScreen() {
           }
         >
           <AppIcon name="phone" size={20} color="#FFFFFF" />
-          <Text style={styles.callOwnerBtnText}>Call Owner</Text>
+          <Text style={styles.callOwnerBtnText}>Call Owner Directly</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.whatsappBtn}
+          activeOpacity={0.85}
+          onPress={() =>
+            openWhatsAppAlert(
+              vehicle.mobile_number,
+              vehicle.owner_name,
+              vehicle.vehicle_number,
+            )
+          }
+        >
+          <AppIcon name="share" size={18} color="#15803D" />
+          <Text style={styles.whatsappBtnText}>Send WhatsApp Parking Alert</Text>
         </TouchableOpacity>
       </View>
 
@@ -238,10 +241,6 @@ export default function VehicleDetailsScreen() {
         <DetailRow label="Vehicle Brand" value={vehicle.vehicle_brand} />
         <DetailRow label="Vehicle Model" value={vehicle.vehicle_model} />
         <DetailRow label="Vehicle Color" value={vehicle.vehicle_color} />
-        <DetailRow
-          label="Owner Number"
-          value={formatOwnerNumber(vehicle.total_owners)}
-        />
         <DetailRow label="QR Code ID" value={vehicle.qr_code_id} mono last />
       </View>
 
@@ -464,6 +463,23 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '800',
+  },
+  whatsappBtn: {
+    marginTop: spacing.sm,
+    backgroundColor: colors.successLight,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    borderRadius: radius.md,
+    paddingVertical: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  whatsappBtnText: {
+    color: '#15803D',
+    fontSize: 14,
+    fontWeight: '700',
   },
   additionalOwnerRow: {
     flexDirection: 'row',

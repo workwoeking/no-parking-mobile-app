@@ -14,8 +14,8 @@ import {
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
-  getModelsForBrand,
-  VEHICLE_BRANDS,
+  getBrandsForType,
+  getModelsForTypeAndBrand,
   VEHICLE_COLORS,
   VEHICLE_TYPES,
 } from '../constants/vehicleOptions';
@@ -42,24 +42,34 @@ export default function VehicleFormScreen() {
   const [mobileNumber, setMobileNumber] = useState(
     editingVehicle?.mobile_number ?? '',
   );
-  const [vehicleType, setVehicleType] = useState<VehicleType>(
-    editingVehicle?.vehicle_type ?? 'Four Wheeler',
-  );
+  const initialType: VehicleType =
+    editingVehicle?.vehicle_type &&
+    VEHICLE_TYPES.includes(editingVehicle.vehicle_type)
+      ? editingVehicle.vehicle_type
+      : 'Four Wheeler';
+
+  const [vehicleType, setVehicleType] = useState<VehicleType>(initialType);
   const [vehicleBrand, setVehicleBrand] = useState(
-    editingVehicle?.vehicle_brand ?? 'Maruti Suzuki',
+    editingVehicle?.vehicle_brand ??
+      getBrandsForType(initialType)[0] ??
+      'Maruti Suzuki',
   );
   const [customBrand, setCustomBrand] = useState('');
   const [vehicleModel, setVehicleModel] = useState(
-    editingVehicle?.vehicle_model ?? 'Swift',
+    editingVehicle?.vehicle_model ??
+      getModelsForTypeAndBrand(
+        initialType,
+        editingVehicle?.vehicle_brand ??
+          getBrandsForType(initialType)[0] ??
+          'Maruti Suzuki',
+      )[0] ??
+      'Swift',
   );
   const [customModel, setCustomModel] = useState('');
   const [vehicleColor, setVehicleColor] = useState(
     editingVehicle?.vehicle_color ?? 'White',
   );
   const [customColor, setCustomColor] = useState('');
-  const [totalOwners, setTotalOwners] = useState<number>(
-    editingVehicle?.total_owners ?? 1,
-  );
 
   const [pickerField, setPickerField] = useState<
     'type' | 'brand' | 'model' | 'color' | null
@@ -98,17 +108,19 @@ export default function VehicleFormScreen() {
     };
   }, []);
 
-  const availableModels = getModelsForBrand(vehicleBrand);
+  const availableBrands = getBrandsForType(vehicleType);
+  const availableModels = getModelsForTypeAndBrand(vehicleType, vehicleBrand);
 
   useEffect(() => {
     if (editingVehicle) {
-      const brandKnown = VEHICLE_BRANDS.includes(editingVehicle.vehicle_brand);
+      const typeBrands = getBrandsForType(initialType);
+      const brandKnown = typeBrands.includes(editingVehicle.vehicle_brand);
       const effectiveBrand = brandKnown ? editingVehicle.vehicle_brand : 'Other';
       if (!brandKnown) {
         setVehicleBrand('Other');
         setCustomBrand(editingVehicle.vehicle_brand);
       }
-      const brandModels = getModelsForBrand(effectiveBrand);
+      const brandModels = getModelsForTypeAndBrand(initialType, effectiveBrand);
       if (!brandModels.includes(editingVehicle.vehicle_model)) {
         setVehicleModel('Other');
         setCustomModel(editingVehicle.vehicle_model);
@@ -118,25 +130,27 @@ export default function VehicleFormScreen() {
         setCustomColor(editingVehicle.vehicle_color);
       }
     }
-  }, [editingVehicle]);
+  }, [editingVehicle, initialType]);
 
-  const handleSelectBrand = (brand: string) => {
-    setVehicleBrand(brand);
-    const nextModels = getModelsForBrand(brand);
+  const handleSelectType = (nextType: VehicleType) => {
+    setVehicleType(nextType);
+    const nextBrands = getBrandsForType(nextType);
+    const firstBrand = nextBrands[0] ?? 'Other';
+    setVehicleBrand(firstBrand);
+    setCustomBrand('');
+    const nextModels = getModelsForTypeAndBrand(nextType, firstBrand);
     setVehicleModel(nextModels[0] ?? 'Other');
     setCustomModel('');
   };
 
-  const getOrdinalOwner = (n: number) => {
-    if (n === 1) return '1st Owner';
-    if (n === 2) return '2nd Owner';
-    if (n === 3) return '3rd Owner';
-    return `${n}th Owner`;
-  };
-
-  const handleTotalOwnersChange = (delta: number) => {
-    const next = Math.max(1, Math.min(10, totalOwners + delta));
-    setTotalOwners(next);
+  const handleSelectBrand = (brand: string) => {
+    setVehicleBrand(brand);
+    if (brand !== 'Other') {
+      setCustomBrand('');
+    }
+    const nextModels = getModelsForTypeAndBrand(vehicleType, brand);
+    setVehicleModel(nextModels[0] ?? 'Other');
+    setCustomModel('');
   };
 
   const resetForm = () => {
@@ -150,7 +164,6 @@ export default function VehicleFormScreen() {
     setCustomModel('');
     setVehicleColor('White');
     setCustomColor('');
-    setTotalOwners(1);
     setErrorMessage(null);
   };
 
@@ -199,7 +212,7 @@ export default function VehicleFormScreen() {
         vehicle_brand: resolvedBrand,
         vehicle_model: resolvedModel,
         vehicle_color: resolvedColor,
-        total_owners: totalOwners,
+        total_owners: 1,
         additional_owners: [],
       };
 
@@ -414,30 +427,6 @@ export default function VehicleFormScreen() {
               }
             />
           </View>
-
-          <View style={styles.stepperRow}>
-            <View style={styles.stepperLabelBox}>
-              <Text style={styles.label}>Owner Number</Text>
-              <Text style={styles.helperText}>
-                {getOrdinalOwner(totalOwners)} (as per RC book)
-              </Text>
-            </View>
-            <View style={styles.stepperControls}>
-              <TouchableOpacity
-                style={styles.stepperBtn}
-                onPress={() => handleTotalOwnersChange(-1)}
-              >
-                <AppIcon name="minus" size={18} color={colors.primary} />
-              </TouchableOpacity>
-              <Text style={styles.stepperValue}>{totalOwners}</Text>
-              <TouchableOpacity
-                style={styles.stepperBtn}
-                onPress={() => handleTotalOwnersChange(1)}
-              >
-                <AppIcon name="plus" size={18} color={colors.primary} />
-              </TouchableOpacity>
-            </View>
-          </View>
         </View>
 
         {errorMessage && (
@@ -475,13 +464,13 @@ export default function VehicleFormScreen() {
         title="Select Vehicle Type"
         options={VEHICLE_TYPES}
         selectedValue={vehicleType}
-        onSelect={val => setVehicleType(val as VehicleType)}
+        onSelect={val => handleSelectType(val as VehicleType)}
         onClose={() => setPickerField(null)}
       />
       <PickerModal
         visible={pickerField === 'brand'}
-        title="Select Vehicle Brand"
-        options={VEHICLE_BRANDS}
+        title={`Select ${vehicleType} Brand`}
+        options={availableBrands}
         selectedValue={vehicleBrand}
         onSelect={handleSelectBrand}
         onClose={() => setPickerField(null)}

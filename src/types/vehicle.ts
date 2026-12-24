@@ -2,7 +2,6 @@ export type VehicleType =
   | 'Two Wheeler'
   | 'Three Wheeler'
   | 'Four Wheeler'
-  | 'SUV'
   | 'Truck'
   | 'Bus'
   | 'Other';

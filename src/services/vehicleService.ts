@@ -225,7 +225,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   let totalOtherVehicles = 0;
 
   for (const v of vehicles) {
-    if (v.vehicle_type === 'Four Wheeler' || v.vehicle_type === 'SUV') {
+    if (v.vehicle_type === 'Four Wheeler') {
       totalCars += 1;
     } else if (v.vehicle_type === 'Two Wheeler') {
       totalTwoWheelers += 1;

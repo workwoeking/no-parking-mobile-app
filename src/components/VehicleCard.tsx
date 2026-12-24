@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Vehicle } from '../types/vehicle';
 import { colors, radius, spacing } from '../theme/theme';
+import { callPhoneNumber } from '../utils/phoneUtils';
 import { AppIcon } from './AppIcon';
 
 interface VehicleCardProps {
@@ -56,6 +57,15 @@ export function VehicleCard({
           QR: {vehicle.qr_code_id}
         </Text>
         <View style={styles.actions}>
+          <TouchableOpacity
+            style={styles.callIconBtn}
+            onPress={() =>
+              callPhoneNumber(vehicle.mobile_number, vehicle.owner_name)
+            }
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+          >
+            <AppIcon name="phone" size={16} color={colors.success} />
+          </TouchableOpacity>
           {onPressQr && (
             <TouchableOpacity
               style={styles.iconBtn}
@@ -180,5 +190,10 @@ const styles = StyleSheet.create({
     padding: 6,
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceMuted,
+  },
+  callIconBtn: {
+    padding: 6,
+    borderRadius: radius.sm,
+    backgroundColor: colors.successLight,
   },
 });

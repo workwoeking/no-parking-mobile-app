@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -11,8 +12,9 @@ import {
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { VEHICLE_TYPES } from '../constants/vehicleOptions';
 import { deleteVehicle, getVehicles } from '../services/vehicleService';
-import { Vehicle } from '../types/vehicle';
+import { Vehicle, VehicleType } from '../types/vehicle';
 import { colors, radius, spacing } from '../theme/theme';
 import { AppIcon } from '../components/AppIcon';
 import { showAppDialog } from '../components/AppDialog';
@@ -23,6 +25,7 @@ export default function VehiclesScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedType, setSelectedType] = useState<'All' | VehicleType>('All');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +97,13 @@ export default function VehiclesScreen() {
     });
   };
 
+  const filteredVehicles = useMemo(() => {
+    if (selectedType === 'All') {
+      return vehicles;
+    }
+    return vehicles.filter(v => v.vehicle_type === selectedType);
+  }, [vehicles, selectedType]);
+
   return (
     <View style={styles.container}>
       {/* Search Bar + Add Button */}
@@ -122,6 +132,35 @@ export default function VehiclesScreen() {
         </TouchableOpacity>
       </View>
 
+      {/* Vehicle Category Filter Chips */}
+      <View style={styles.filterWrap}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
+          {(['All', ...VEHICLE_TYPES] as const).map(type => {
+            const active = selectedType === type;
+            return (
+              <TouchableOpacity
+                key={type}
+                style={[styles.filterChip, active && styles.filterChipActive]}
+                onPress={() => setSelectedType(type)}
+              >
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    active && styles.filterChipTextActive,
+                  ]}
+                >
+                  {type}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+
       {error && (
         <View style={styles.errorBanner}>
           <Text style={styles.errorText}>{error}</Text>
@@ -138,7 +177,7 @@ export default function VehiclesScreen() {
         </View>
       ) : (
         <FlatList
-          data={vehicles}
+          data={filteredVehicles}
           keyExtractor={item => item.id}
           contentContainerStyle={styles.listContent}
           refreshControl={
@@ -226,6 +265,36 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  filterWrap: {
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  filterRow: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  filterChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  filterChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  filterChipTextActive: {
+    color: '#FFFFFF',
   },
   errorBanner: {
     flexDirection: 'row',
